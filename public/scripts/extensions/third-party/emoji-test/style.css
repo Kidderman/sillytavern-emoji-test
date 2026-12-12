@@ -1,0 +1,1805 @@
+.expression-helper {
+    display: inline-block;
+    height: 100%;
+    vertical-align: middle;
+}
+
+#expression-wrapper {
+    display: flex;
+    height: calc(100vh - var(--topBarBlockSize));
+    width: 100vw;
+}
+
+#visual-novel-wrapper {
+    display: flex;
+    height: calc(100vh - var(--topBarBlockSize));
+    width: 100vw;
+    overflow: hidden;
+}
+
+#visual-novel-wrapper .expression-holder {
+    width: max-content;
+    display: flex;
+    left: unset;
+    right: unset;
+}
+
+#visual-novel-wrapper .hidden {
+    display: none !important;
+    visibility: hidden !important;
+}
+
+.expression-holder {
+    min-width: 100px;
+    min-height: 100px;
+    max-height: 90vh;
+    max-width: 90vh;
+    width: calc((100vw - var(--sheldWidth)) / 2);
+    position: absolute;
+    bottom: 0;
+    padding: 0;
+    right: 0;
+    filter: drop-shadow(2px 2px 2px #51515199);
+    z-index: 2;
+    /* 核心修改：将其改为允许可见，防止关闭按钮图标被边缘裁切 */
+    overflow: visible !important;
+    resize: both;
+    display: flex;
+    justify-content: center;
+}
+
+/* 新增：关闭按钮基础样式。平时透明度为0，隐藏不显示 */
+.expression-image-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 999;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+/* 新增：鼠标悬停在立绘容器上时，按钮变为不透明，并正常显示出来 */
+.expression-holder:hover .expression-image-close {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* 新增：关闭图标美化与阴影设计，保证在白底或黑底立绘下都能看清 */
+.expression-image-close i {
+    font-size: 26px;
+    color: rgba(255, 255, 255, 0.75);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    transition: color 0.15s ease, transform 0.1s ease;
+}
+
+/* 新增：鼠标直接移入“关闭按钮本身”时变为红色高亮，并有轻微缩小点击感 */
+.expression-image-close:hover i {
+    color: #f87171;
+    transform: scale(1.05);
+}
+.expression-image-close:active i {
+    transform: scale(0.95);
+}
+
+#no_chat_expressions {
+    text-align: center;
+    margin: 10px 0;
+    font-weight: bold;
+    opacity: 0.8;
+}
+
+#image_list_header_name {
+    font-weight: 400;
+}
+
+img.expression {
+    min-width: 100px;
+    min-height: 100px;
+    max-height: 90vh;
+    max-width: 90vh;
+    top: 0;
+    bottom: 0;
+    padding: 0;
+    vertical-align: bottom;
+    object-fit: contain;
+}
+
+img.expression[src=""] {
+    visibility: hidden;
+}
+
+img.expression.default {
+    vertical-align: middle;
+    max-height: 120px;
+    object-fit: contain !important;
+    margin-top: 50px;
+}
+
+.expression-clone {
+    position: absolute;
+}
+
+.debug-image {
+    display: none;
+    visibility: collapse;
+    opacity: 0;
+    width: 0px;
+    height: 0px;
+}
+
+.expression_list_item {
+    position: relative;
+    max-width: 20%;
+    min-width: 100px;
+    max-height: 200px;
+    background-color: #515151b0;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.expression_list_image_container {
+    overflow: hidden;
+}
+
+.expression_list_title {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    text-align: center;
+    font-weight: 600;
+    background-color: #000000a8;
+    width: 100%;
+    height: 20%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.expression_list_custom {
+    font-size: 0.66rem;
+}
+
+.expression_list_buttons {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.25rem;
+}
+
+.menu_button.expression_list_delete,
+.menu_button.expression_list_upload {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.expression_list_image {
+    max-width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#emoji_test_image_list {
+    display: flex;
+    flex-direction: row;
+    column-gap: 1rem;
+    margin: 1rem;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    row-gap: 1rem;
+}
+
+#emoji_test_image_list .expression_list_item[data-expression-type="success"] .expression_list_title {
+    color: green;
+}
+
+#emoji_test_image_list .expression_list_item[data-expression-type="additional"] .expression_list_title {
+    color: darkolivegreen;
+}
+
+#emoji_test_image_list .expression_list_item[data-expression-type="additional"] .expression_list_title::before {
+    content: '➕';
+    position: absolute;
+    top: -7px;
+    left: -9px;
+    font-size: 14px;
+    color: transparent;
+    text-shadow: 0 0 0 darkolivegreen;
+}
+
+#emoji_test_image_list .expression_list_item[data-expression-type="failure"] .expression_list_title {
+    color: red;
+}
+
+.expression_settings label {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    margin-left: 0px;
+}
+
+.expression_settings label input {
+    margin-left: 0px !important;
+}
+
+.expression_buttons .menu_button {
+    width: fit-content;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    flex-direction: row;
+}
+
+.emoji_test_action_button {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+}
+
+.emoji_test_action_button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.emoji_test_action_button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.emoji_test_action_button i {
+    font-size: 14px;
+}
+
+.emoji_test_btn_primary {
+    background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+    color: white;
+}
+
+.emoji_test_btn_primary:hover {
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+}
+
+.emoji_test_btn_success {
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    color: white;
+}
+
+.emoji_test_btn_success:hover {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.emoji_test_btn_purple {
+    background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+    color: white;
+}
+
+.emoji_test_btn_purple:hover {
+    background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+}
+
+.emoji_test_btn_orange {
+    background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+    color: white;
+}
+
+.emoji_test_btn_orange:hover {
+    background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+}
+
+#emoji_test_image_list .expression_list_item[data-expression-type="additional"] {
+    opacity: 0.3;
+    transition: opacity var(--animation-duration) ease;
+}
+
+#emoji_test_image_list .expression_list_item[data-expression-type="additional"]:hover,
+#emoji_test_image_list .expression_list_item[data-expression-type="additional"]:focus {
+    opacity: unset;
+}
+
+#emoji-free-mode-wrapper {
+    position: fixed;
+    z-index: 1000;
+}
+
+#emoji-free-mode-container {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    background: transparent;
+    border: 2px solid var(--primary-color);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#emoji-free-mode-container .drag-handle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 24px;
+    background: var(--primary-color);
+    cursor: move;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+}
+
+#emoji-free-mode-container .drag-handle::before {
+    content: '⋮⋮';
+    font-size: 12px;
+    color: var(--white);
+}
+
+#emoji-free-mode-container .resize-handle {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 24px;
+    height: 24px;
+    cursor: nw-resize;
+    background: var(--primary-color);
+    border-bottom-right-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#emoji-free-mode-container .resize-handle::before {
+    content: '↘';
+    font-size: 12px;
+    color: var(--white);
+}
+
+.emoji-free-mode-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 28px 4px 4px 4px;
+    box-sizing: border-box;
+}
+
+.emoji-free-mode-sprite-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+    align-items: center;
+}
+
+.emoji-free-mode-sprite-item {
+    transition: all 0.2s ease;
+}
+
+.emoji-free-mode-sprite-item:hover {
+    opacity: 1 !important;
+    transform: scale(1.1);
+    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.3);
+}
+
+.emoji-free-mode-sprite-item.active {
+    border-color: #fff !important;
+    opacity: 1 !important;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+.emoji-free-mode-sprite-dot {
+    transition: all 0.2s ease;
+}
+
+.emoji-free-mode-sprite-dot:hover {
+    transform: scale(1.2);
+    background: rgba(255, 255, 255, 0.8) !important;
+}
+
+.emoji-free-mode-sprite-dot.active {
+    background: #fff !important;
+    border-color: #fff !important;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+}
+
+.emoji-free-mode-random-btn:hover {
+    background: rgba(255, 255, 255, 0.4) !important;
+    transform: scale(1.1);
+}
+
+.emoji-free-mode-random-dot:hover {
+    background: rgba(255, 255, 255, 0.6) !important;
+    transform: scale(1.2);
+}
+
+#emoji-free-mode-lock-btn:hover {
+    transform: scale(1.2);
+    transition: transform 0.15s ease;
+}
+
+#emoji-random-switch-btn {
+    position: fixed;
+    z-index: 999;
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    cursor: move;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+    user-select: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#emoji-random-switch-btn:hover {
+    transform: scale(1.15);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+}
+
+#emoji-random-switch-btn:active {
+    transform: scale(0.95);
+}
+/* ==================== 聊天图片版（2.0）补充样式 ==================== */
+
+#emoji_test_folder_path {
+    margin: 4px 0 6px;
+    padding: 6px 8px;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    word-break: break-all;
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 6px;
+}
+
+#emoji_test_image_count {
+    font-size: 12px;
+    color: var(--text-secondary, #999);
+}
+
+.emoji_test_action_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.emoji_test_btn_primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.emoji_test_btn_success {
+    background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+}
+
+.emoji_test_btn_orange {
+    background: linear-gradient(135deg, #fb8c00 0%, #ef6c00 100%);
+}
+
+.emoji_test_action_button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+}
+
+.emoji_test_action_button:active {
+    transform: translateY(0);
+    filter: brightness(0.95);
+}
+
+#emoji_test_image_list {
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin: 0.5rem 0 0;
+}
+
+#emoji_test_image_list .expression_list_item {
+    width: 140px;
+    max-width: 140px;
+    height: 180px;
+    max-height: 180px;
+    flex: 0 0 auto;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+#emoji_test_image_list .expression_list_item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+#emoji_test_image_list .expression_list_item.active {
+    box-shadow: 0 0 0 2px #4CAF50, 0 4px 12px rgba(76, 175, 80, 0.45);
+}
+
+#emoji_test_image_list .expression_list_item[data-src]:only-child {
+    width: 220px;
+    max-width: 220px;
+    height: 260px;
+    max-height: 260px;
+}
+
+#emoji_test_image_list .expression_list_image_container {
+    width: 100%;
+    height: 80%;
+}
+
+#emoji_test_image_list .expression_list_title span {
+    display: block;
+    width: 100%;
+    padding: 0 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+/* 默认模式：图片固定在屏幕右下角，宽度不超过剩余空间的一半 */
+#emoji-chat-image-holder {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: calc((100vw - var(--sheldWidth, 50vw)) / 2);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+img#emoji-chat-image {
+    max-width: 100%;
+    max-height: 90vh;
+    object-fit: contain;
+}
+
+/* ==================== 鼠标悬停放大镜 ==================== */
+
+#emoji-chat-image-holder.emoji-hover-zoom img#emoji-chat-image {
+    cursor: zoom-in;
+}
+
+#emoji-chat-image-lens {
+    contain: layout paint;
+    backface-visibility: hidden;
+}
+
+/* ==================== 消息头「本场剧照」按钮 ==================== */
+
+#chat .mes .emoji_test_scene_btn {
+    color: inherit;
+}
+
+#chat .mes .emoji_test_scene_btn:hover {
+    color: #4CAF50;
+}
+
+#chat .mes .emoji_test_scene_btn_active {
+    color: #4CAF50;
+    text-shadow: 0 0 6px rgba(76, 175, 80, 0.7);
+}
+
+/* ==================== 相机按钮：空场次 / 生成中 / 已入队 ==================== */
+
+#chat .mes .emoji_test_scene_btn_empty {
+    opacity: 0.28;
+    filter: grayscale(1);
+}
+
+#chat .mes .emoji_test_scene_btn_empty:hover {
+    opacity: 0.7;
+    filter: grayscale(0.6);
+    color: var(--text-secondary);
+}
+
+#chat .mes .emoji_test_scene_btn_busy {
+    animation: emojiTestCameraPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes emojiTestCameraPulse {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.15); opacity: 1; }
+}
+
+#chat .mes .emoji_test_scene_btn_queued {
+    color: #ff9800;
+    text-shadow: 0 0 8px rgba(255, 152, 0, 0.8);
+}
+
+/* ==================== 图片右键菜单 ==================== */
+
+.emoji_test_image_menu {
+    position: fixed;
+    z-index: 20000;
+    display: none;
+    min-width: 132px;
+    padding: 6px;
+    border-radius: 10px;
+    background: rgba(28, 28, 34, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+}
+
+.emoji_test_menu_item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    color: #f2f2f2;
+    font-size: 13px;
+    line-height: 1.2;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.emoji_test_menu_item i {
+    width: 14px;
+    text-align: center;
+    opacity: 0.85;
+}
+
+.emoji_test_menu_item:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.emoji_test_menu_item[data-action="delete"]:hover {
+    background: rgba(220, 60, 60, 0.28);
+    color: #ffb3b3;
+}
+
+/* ==================== 相机按钮状态 2.0.9 ==================== */
+
+#chat .mes .emoji_test_scene_btn {
+    transition: transform 0.18s ease, color 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+}
+
+/* 无图、未排队：半透明灰 */
+#chat .mes .emoji_test_scene_btn_empty {
+    opacity: 0.28;
+    filter: grayscale(1);
+}
+
+#chat .mes .emoji_test_scene_btn_empty:hover {
+    opacity: 0.7;
+    filter: grayscale(0.6);
+}
+
+/* 有图 / 排队中：放大 4 倍 */
+#chat .mes .emoji_test_scene_btn_has_image,
+#chat .mes .emoji_test_scene_btn_pending {
+    opacity: 1;
+    transform: scale(4);
+    transform-origin: center;
+    z-index: 7;
+}
+
+/* 有图：浅绿 */
+#chat .mes .emoji_test_scene_btn_has_image {
+    color: #a8e6a1;
+    text-shadow: 0 0 10px rgba(168, 230, 161, 0.85);
+}
+
+/* 排队中：浅黄 */
+#chat .mes .emoji_test_scene_btn_pending {
+    color: #ffe9a3;
+    text-shadow: 0 0 10px rgba(255, 233, 163, 0.85);
+}
+
+/* 有图 + 排队中：浅黄绿 */
+#chat .mes .emoji_test_scene_btn_has_image.emoji_test_scene_btn_pending {
+    color: #dff0a8;
+    text-shadow: 0 0 12px rgba(223, 240, 168, 0.9);
+}
+
+/* 当前正在显示的那一场：再亮一点 */
+#chat .mes .emoji_test_scene_btn_active {
+    color: #c9f6c1;
+    text-shadow: 0 0 12px rgba(168, 230, 161, 1);
+}
+
+/* 请求发送中：只是亮度呼吸，不改变大小 */
+#chat .mes .emoji_test_scene_btn_busy {
+    animation: emojiTestCameraBright 0.9s ease-in-out infinite;
+}
+
+@keyframes emojiTestCameraBright {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.6); }
+}
+
+#chat .mes .emoji_test_scene_btn_queued {
+    color: #ffe9a3;
+}
+
+/* ==================== 相机按钮四态 2.1.0（统一 2.5 倍） ==================== */
+
+#chat .mes .emoji_test_scene_btn {
+    position: relative;
+    z-index: 7;
+    opacity: 0.85;
+    color: #9aa0a6;
+    transform: scale(2.5);
+    transform-origin: center;
+    transition: transform 0.18s ease, color 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+}
+
+/* 有图：浅绿 */
+#chat .mes .emoji_test_scene_btn_has_image {
+    opacity: 1;
+    color: #a8e6a1;
+    text-shadow: 0 0 8px rgba(168, 230, 161, 0.85);
+}
+
+/* 无图、生成中：浅粉 */
+#chat .mes .emoji_test_scene_btn_pending {
+    opacity: 1;
+    color: #ffb8d9;
+    text-shadow: 0 0 8px rgba(255, 184, 217, 0.85);
+}
+
+/* 有图、又在重新生成：浅蓝（优先级高于上两条） */
+#chat .mes .emoji_test_scene_btn_has_image.emoji_test_scene_btn_pending {
+    opacity: 1;
+    color: #a8d8ff;
+    text-shadow: 0 0 8px rgba(168, 216, 255, 0.9);
+}
+
+/* 当前正在显示的那一场：只提亮，不改色相 */
+#chat .mes .emoji_test_scene_btn_active {
+    filter: brightness(1.12);
+}
+
+/* 请求发出中：亮度呼吸 */
+#chat .mes .emoji_test_scene_btn_busy {
+    animation: emojiTestCameraBright2 0.9s ease-in-out infinite;
+}
+
+@keyframes emojiTestCameraBright2 {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.4); }
+}
+
+/* ==================== 右下角隐藏删除按钮 ==================== */
+
+#emoji-chat-image-trash {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    color: #ff9a9a;
+    font-size: 14px;
+    cursor: pointer;
+    opacity: 0;
+    z-index: 6;
+    transition: opacity 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+#emoji-chat-image-trash:hover {
+    opacity: 1;
+    background: rgba(190, 45, 45, 0.9);
+    color: #fff;
+    transform: scale(1.06);
+}
+
+/* ==================== 设置面板紧凑化 2.1.3 ==================== */
+
+#emoji_test_settings_panel .inline-drawer-content {
+    padding: 6px 8px 10px;
+    line-height: 1.35;
+}
+
+#emoji_test_settings_panel small {
+    display: block;
+    font-size: 11px;
+    line-height: 1.3;
+    margin: 3px 0 5px;
+    opacity: 0.8;
+}
+
+#emoji_test_settings_panel label.checkbox_label {
+    margin: 2px 0;
+    gap: 6px;
+    align-items: center;
+}
+
+#emoji_test_settings_panel hr {
+    margin: 7px 0;
+}
+
+#emoji_test_settings_panel .title_restorable {
+    font-size: 13px;
+}
+
+#emoji_test_settings_panel #emoji_test_folder_path {
+    padding: 3px 6px;
+    font-size: 12px;
+    margin: 2px 0 4px;
+}
+
+#emoji_test_settings_panel .emoji_test_action_button {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+}
+
+#emoji_test_settings_panel #emoji_test_open_chat {
+    gap: 6px !important;
+}
+
+/* ==================== 图片列表：一幕一行，场次横排 ==================== */
+
+#emoji_test_image_list {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.emoji_test_act_row {
+    margin: 0 0 6px;
+}
+
+.emoji_test_act_label {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.85;
+    margin: 0 0 2px 2px;
+}
+
+.emoji_test_act_scenes {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 6px 2px 14px;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item,
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item[data-src]:only-child {
+    width: 104px !important;
+    max-width: 104px !important;
+    height: 136px !important;
+    max-height: 136px !important;
+    flex: 0 0 auto;
+    position: relative;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item.emoji_test_stagger {
+    margin-top: 18px;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item:hover {
+    transform: scale(1.75) translateY(-4px);
+    z-index: 12;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item.active {
+    box-shadow: 0 0 0 2px #4CAF50, 0 4px 12px rgba(76, 175, 80, 0.45);
+}
+
+#emoji_test_image_list .expression_list_image {
+    object-fit: cover;
+}
+
+#emoji_test_image_list .expression_list_item:hover .expression_list_image {
+    object-fit: contain;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+/* 列表容器改为纵向堆叠（每行一幕） */
+#emoji_test_image_list {
+    display: block;
+    margin: 6px 0 0;
+    column-gap: 0;
+    row-gap: 0;
+    justify-content: flex-start;
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+/* ==================== 面板排版 2.1.4 ==================== */
+
+.emoji_test_panel {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.emoji_test_folder_row label {
+    display: block;
+    font-size: 12px;
+    opacity: 0.85;
+    margin-bottom: 1px;
+}
+
+#emoji_test_settings_panel #emoji_test_folder_path {
+    font-size: 12px;
+    padding: 3px 6px;
+    margin: 0;
+}
+
+.emoji_test_btn_row {
+    display: flex;
+    gap: 6px;
+}
+
+.emoji_test_btn_row .emoji_test_action_button {
+    flex: 1;
+    height: 30px;
+    font-size: 12px;
+    padding: 0 8px;
+}
+
+.emoji_test_check_row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+
+.emoji_test_check_row .checkbox_label {
+    margin: 0;
+}
+
+.emoji_test_check_row .checkbox_label span {
+    font-size: 12px;
+}
+
+.emoji_test_two_col {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.emoji_test_col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.emoji_test_col .title_restorable {
+    font-size: 12px;
+    opacity: 0.85;
+    margin-bottom: 1px;
+}
+
+.emoji_test_col .checkbox_label {
+    margin: 0;
+}
+
+.emoji_test_col .checkbox_label span {
+    font-size: 12px;
+}
+
+.emoji_test_inline_row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.emoji_test_inline_row > span {
+    font-size: 12px;
+    opacity: 0.85;
+    white-space: nowrap;
+    min-width: 28px;
+}
+
+.emoji_test_inline_row input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+    padding: 2px 6px;
+}
+
+.emoji_test_inline_row select {
+    font-size: 12px;
+    padding: 2px 6px;
+}
+
+#emoji_test_free_mode_settings {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.emoji_test_gallery_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 2px;
+}
+
+.emoji_test_gallery_head .title_restorable {
+    font-size: 12px;
+}
+
+#emoji_test_image_count {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+/* ==================== 图片集：竖排幕号 + 横排场次 ==================== */
+
+#emoji_test_image_list {
+    display: block;
+    margin: 0;
+    min-height: 300px;
+    max-height: 46vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 2px;
+}
+
+.emoji_test_act_row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.emoji_test_act_label {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-size: 12px;
+    line-height: 1.1;
+    letter-spacing: 1px;
+    opacity: 0.8;
+    padding: 2px 0;
+    min-width: 16px;
+    color: var(--text-secondary);
+    border-left: 2px solid rgba(76, 175, 80, 0.55);
+    padding-left: 4px;
+}
+
+.emoji_test_act_scenes {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 2px 6px;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item,
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item[data-src]:only-child {
+    width: 72px !important;
+    max-width: 72px !important;
+    height: auto !important;
+    max-height: none !important;
+    aspect-ratio: 7 / 13;
+    flex: 0 0 auto;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    padding: 0;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item.emoji_test_stagger {
+    margin-top: 12px;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item:hover {
+    transform: scale(1.9) translateY(-3px);
+    z-index: 12;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item.active {
+    box-shadow: 0 0 0 2px #4CAF50, 0 4px 12px rgba(76, 175, 80, 0.45);
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_image_container {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item:hover .expression_list_image {
+    object-fit: contain;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_title {
+    display: none;
+}
+
+/* ==================== 面板再压缩 + 选项内联 2.1.5 ==================== */
+
+.emoji_test_panel {
+    gap: 4px;
+}
+
+.emoji_test_mode_label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.emoji_test_mode_label > span {
+    opacity: 0.85;
+}
+
+.emoji_test_mode_label select {
+    width: auto;
+    min-width: 96px;
+    font-size: 12px;
+    padding: 2px 6px;
+    margin: 0;
+}
+
+.emoji_test_mode_label input[type="number"] {
+    width: 64px;
+    font-size: 12px;
+    padding: 2px 6px;
+    margin: 0;
+}
+
+.emoji_test_check_row {
+    gap: 4px 10px;
+}
+
+/* 缩略图悬浮：只加描边，不再就地放大（改由固定定位的大图预览） */
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item:hover {
+    transform: none;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+/* 悬浮预览大图：1.5 倍，越出缩略图框 */
+#emoji_test_thumb_preview {
+    position: fixed;
+    display: none;
+    z-index: 20000;
+    pointer-events: none;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0d0d0d;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+#emoji_test_thumb_preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+/* 暂停状态：放大层加琥珀色外描边 */
+#emoji-chat-image-lens.emoji-lens-paused {
+    outline: 3px solid #ffb74d;
+    outline-offset: 2px;
+}
+
+/* ==================== 相机图标完整显示 2.1.6 ==================== */
+
+/* 酒馆默认 .mes_block 是 overflow-x:hidden / overflow-y:clip，会把放大后的图标裁掉；
+   只对带相机按钮的消息放开裁剪，避免影响其它楼层的长文本表现 */
+#chat .mes:has(.emoji_test_scene_btn) .mes_block {
+    overflow: visible;
+}
+
+#chat .mes:has(.emoji_test_scene_btn) .mes_buttons {
+    overflow: visible;
+}
+
+#chat .mes .emoji_test_scene_btn {
+    transform-origin: top right;
+    line-height: 1;
+}
+
+/* ==================== 相机徽标 2.1.7（不再缩放，独立占位，不压住其它按钮） ==================== */
+
+#chat .mes .emoji_test_scene_btn {
+    display: inline-flex !important;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px;
+    flex: 0 0 auto;
+    margin: 0 2px 0 10px;
+    padding: 0 !important;
+    border-radius: 50%;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    transform: none !important;
+    transform-origin: center !important;
+    opacity: 1 !important;
+    background: rgba(154, 160, 166, 0.15);
+    border: 1px solid rgba(154, 160, 166, 0.45);
+    box-shadow: none;
+    color: #8f959b !important;
+    text-shadow: none !important;
+    filter: none !important;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#chat .mes .emoji_test_scene_btn:hover {
+    background: rgba(154, 160, 166, 0.32);
+    border-color: rgba(205, 210, 216, 0.85);
+    color: #dfe3e7 !important;
+}
+
+/* 无图、未排队 */
+#chat .mes .emoji_test_scene_btn_empty {
+    opacity: 1 !important;
+    filter: none !important;
+    color: #959aa0 !important;
+}
+
+/* 有图：浅绿 */
+#chat .mes .emoji_test_scene_btn_has_image {
+    background: rgba(168, 230, 161, 0.92) !important;
+    border-color: rgba(168, 230, 161, 0.98) !important;
+    color: #15331b !important;
+    opacity: 1 !important;
+}
+
+/* 无图、生成中：浅粉 */
+#chat .mes .emoji_test_scene_btn_pending {
+    background: rgba(255, 184, 217, 0.95) !important;
+    border-color: rgba(255, 184, 217, 0.98) !important;
+    color: #4a1a30 !important;
+    opacity: 1 !important;
+}
+
+/* 有图、又在重新生成：浅蓝 */
+#chat .mes .emoji_test_scene_btn_has_image.emoji_test_scene_btn_pending {
+    background: rgba(168, 216, 255, 0.95) !important;
+    border-color: rgba(168, 216, 255, 0.98) !important;
+    color: #12283d !important;
+    opacity: 1 !important;
+}
+
+/* 当前显示的那一场：外描边提亮 */
+#chat .mes .emoji_test_scene_btn_active {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5) !important;
+    filter: none !important;
+}
+
+/* 请求发送中：呼吸 */
+#chat .mes .emoji_test_scene_btn_busy {
+    animation: emojiTestCameraPulse 0.9s ease-in-out infinite !important;
+}
+
+@keyframes emojiTestCameraPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* 刚入队：金圈 */
+#chat .mes .emoji_test_scene_btn_queued {
+    box-shadow: 0 0 0 2px rgba(255, 233, 163, 0.85) !important;
+}
+
+/* ==================== 删除按钮修复 2.1.9 ==================== */
+
+/* 右侧立绘右下角的删除键：之前没有样式，落在图片下方、常被图挡住，点了像没反应 */
+.expression-image-trash {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 1000;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(20, 22, 26, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.18s ease, visibility 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    pointer-events: auto;
+}
+
+.expression-holder:hover .expression-image-trash,
+.expression-image-trash:hover {
+    opacity: 1;
+    visibility: visible;
+}
+
+.expression-image-trash:hover {
+    background: rgba(196, 62, 62, 0.85);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.expression-image-trash i {
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.expression-image-trash:active i {
+    transform: scale(0.9);
+}
+
+/* 缩略图左上角的删除键：给个深底圆形，浮在图片上，不被大图预览吞掉 */
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_buttons {
+    z-index: 30;
+    padding: 3px;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_delete {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(24, 26, 30, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 11px;
+    line-height: 1;
+    opacity: 0.92;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_delete:hover {
+    background: rgba(196, 62, 62, 0.92);
+    transform: scale(1.08);
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_delete:active {
+    transform: scale(0.94);
+}
+
+/* ==================== 头像 / 收藏按钮 2.2.0 ==================== */
+
+/* 左上角：设为角色卡头像；左下角：收藏；左上角最外：喜欢（紫卡）。都和删除键一样平时隐形，鼠标移到立绘上才浮现 */
+.expression-image-avatar,
+.expression-image-star,
+.expression-image-like {
+    position: absolute;
+    z-index: 1000;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(20, 22, 26, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.18s ease, visibility 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    pointer-events: auto;
+}
+
+/* 喜欢键占左上角最外侧，头像键往右让一格，两者不叠 */
+.expression-image-like {
+    left: 10px;
+    top: 10px;
+}
+
+.expression-image-avatar {
+    left: 52px;
+    top: 10px;
+}
+
+.expression-image-star {
+    left: 10px;
+    bottom: 10px;
+}
+
+.expression-holder:hover .expression-image-avatar,
+.expression-holder:hover .expression-image-star,
+.expression-holder:hover .expression-image-like,
+.expression-image-avatar:hover,
+.expression-image-star:hover,
+.expression-image-like:hover {
+    opacity: 1;
+    visibility: visible;
+}
+
+.expression-image-avatar:hover {
+    background: rgba(76, 140, 214, 0.9);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.expression-image-star:hover {
+    background: rgba(214, 168, 54, 0.9);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.expression-image-like:hover {
+    background: rgba(150, 82, 214, 0.92);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.expression-image-avatar:active,
+.expression-image-star:active,
+.expression-image-like:active {
+    transform: scale(0.94);
+}
+
+.expression-image-avatar i,
+.expression-image-star i,
+.expression-image-like i {
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* 已收藏：金星常亮，即使不悬停也能看出这张收过 */
+.expression-image-star.is_active {
+    opacity: 1;
+    visibility: visible;
+    background: rgba(38, 32, 16, 0.72);
+    border-color: rgba(255, 201, 60, 0.85);
+    box-shadow: 0 0 0 1px rgba(255, 201, 60, 0.45), 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.expression-image-star.is_active i {
+    color: rgba(255, 205, 70, 0.98);
+}
+
+/* 已喜欢（紫卡）：紫心常亮 */
+.expression-image-like.is_active {
+    opacity: 1;
+    visibility: visible;
+    background: rgba(34, 24, 48, 0.74);
+    border-color: rgba(178, 112, 244, 0.9);
+    box-shadow: 0 0 0 1px rgba(178, 112, 244, 0.5), 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.expression-image-like.is_active i {
+    color: rgba(198, 140, 255, 0.98);
+}
+
+/* 大图上也镶一圈紫边，点完立刻有反馈 */
+#emoji-chat-image-holder.is_liked {
+    border-radius: 6px;
+    box-shadow:
+        0 0 0 3px rgba(178, 112, 244, 0.9),
+        0 0 22px rgba(150, 82, 214, 0.55);
+}
+
+/* 操作反馈：成功变绿、失败变红，不弹任何提示框 */
+.expression-image-avatar.is_done {
+    background: rgba(52, 150, 96, 0.92);
+    border-color: rgba(255, 255, 255, 0.7);
+}
+
+.expression-image-avatar.is_error {
+    background: rgba(196, 62, 62, 0.92);
+    border-color: rgba(255, 255, 255, 0.7);
+}
+
+.expression-image-avatar.is_busy {
+    pointer-events: none;
+    opacity: 1;
+    visibility: visible;
+}
+
+.expression-image-avatar.is_busy i {
+    animation: emoji_test_avatar_pulse 0.8s ease-in-out infinite;
+}
+
+@keyframes emoji_test_avatar_pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+/* 设置面板里收藏过的缩略图：整张卡镶金边，做出「出金」的观感
+   注意：inset 阴影画在卡片自身背景上，会被上面不透明的图片盖住，所以改用一层覆盖在图片之上的描边伪元素 */
+#emoji_test_image_list .expression_list_item.is_favorite::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    border: 3px solid #ffc93c;
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 244, 200, 0.9),
+        inset 0 0 18px rgba(255, 190, 60, 0.55),
+        0 0 0 1px rgba(255, 176, 32, 0.55);
+    background:
+        linear-gradient(135deg, rgba(255, 220, 120, 0.16) 0%, rgba(255, 190, 60, 0) 38%, rgba(255, 220, 120, 0.12) 100%);
+    pointer-events: none;
+}
+
+/* 卡片外再补一圈金晕（外层容器不裁切，能看见） */
+#emoji_test_image_list .expression_list_item.is_favorite {
+    box-shadow: 0 0 12px rgba(255, 190, 60, 0.55) !important;
+}
+
+/* 悬停放大时金框跟着走，外面再叠一层金晕与投影 */
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item.is_favorite:hover {
+    box-shadow:
+        0 0 18px rgba(255, 190, 60, 0.75),
+        0 10px 26px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 右上角一枚小金星，一眼认出这是收藏卡 */
+#emoji_test_image_list .expression_list_item.is_favorite::after {
+    content: "\2605";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    z-index: 40;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ffd970 0%, #e8a015 100%);
+    color: #fffdf2;
+    font-size: 9px;
+    line-height: 1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+/* ==================== 紫卡：点了左上角爱心 2.4.0 ==================== */
+
+/* 喜欢过的缩略图镶紫边，观感对标金卡，但换成紫色「出紫」 */
+#emoji_test_image_list .expression_list_item.is_liked::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 21;
+    border: 3px solid #b276f4;
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 1px rgba(238, 224, 255, 0.9),
+        inset 0 0 18px rgba(178, 112, 244, 0.5),
+        0 0 0 1px rgba(150, 82, 214, 0.6);
+    background:
+        linear-gradient(135deg, rgba(206, 168, 255, 0.15) 0%, rgba(178, 112, 244, 0) 38%, rgba(206, 168, 255, 0.12) 100%);
+    pointer-events: none;
+}
+
+#emoji_test_image_list .expression_list_item.is_liked {
+    box-shadow: 0 0 12px rgba(178, 112, 244, 0.6) !important;
+}
+
+#emoji_test_image_list .emoji_test_act_scenes .expression_list_item.is_liked:hover {
+    box-shadow:
+        0 0 18px rgba(178, 112, 244, 0.8),
+        0 10px 26px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 既是收藏又是喜欢：紫边在内、外面再套一圈金晕，两张牌都算数 */
+#emoji_test_image_list .expression_list_item.is_favorite.is_liked {
+    box-shadow:
+        0 0 0 2px rgba(255, 201, 60, 0.85),
+        0 0 14px rgba(255, 190, 60, 0.6),
+        0 0 14px rgba(178, 112, 244, 0.6) !important;
+}
+
+/* 右上角小金星保留；紫心放左上角，两张标记同时出现也分得开 */
+#emoji_test_image_list .expression_list_item.is_liked::after {
+    content: "\2665";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    z-index: 40;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #c79bff 0%, #8b4fd8 100%);
+    color: #fffaff;
+    font-size: 9px;
+    line-height: 1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+/* ============================ 正文插图（横幅） ============================ */
+
+figure.mes_inline_illu {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0.9em 0 1.1em;
+    padding: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.05);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    break-inside: avoid;
+}
+
+.mes_inline_illu_frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: var(--illu-ratio, 16 / 9);
+    overflow: hidden;
+    background:
+        linear-gradient(100deg, rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.04) 70%),
+        rgba(120, 120, 120, 0.14);
+    background-size: 220% 100%, 100% 100%;
+    animation: mes-inline-shimmer 1.6s ease-in-out infinite;
+}
+
+figure.mes_inline_illu.loaded .mes_inline_illu_frame {
+    animation: none;
+    background: rgba(0, 0, 0, 0.08);
+}
+
+.mes_inline_illu_frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 220ms ease;
+}
+
+figure.mes_inline_illu.loaded .mes_inline_illu_frame img {
+    opacity: 1;
+}
+
+figure.mes_inline_illu.broken .mes_inline_illu_frame::after {
+    content: "插图加载失败";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85em;
+    color: var(--text-secondary, #999);
+}
+
+figure.mes_inline_illu figcaption {
+    padding: 6px 10px 8px;
+    font-size: 0.82em;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--text-secondary, #999);
+}
+
+figure.mes_inline_illu figcaption:empty {
+    display: none;
+}
+
+.mes_inline_illu_close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 3;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 11px;
+    line-height: 1;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 160ms ease;
+}
+
+figure.mes_inline_illu:hover .mes_inline_illu_close {
+    opacity: 1;
+}
+
+@keyframes mes-inline-shimmer {
+    0% { background-position: 120% 0, 0 0; }
+    100% { background-position: -120% 0, 0 0; }
+}
+
+@media (max-width: 1000px) {
+    figure.mes_inline_illu {
+        margin: 0.8em 0 1em;
+        border-radius: 8px;
+    }
+}
+
+/* 楼层按钮：正文插图 */
+.emoji_test_inline_btn {
+    position: relative;
+    opacity: 0.55;
+    transition: opacity 160ms ease, color 160ms ease;
+}
+
+.emoji_test_inline_btn_empty {
+    opacity: 0.45;
+}
+
+.emoji_test_inline_btn_has_image {
+    opacity: 1;
+    color: #f0c24a;
+    text-shadow: 0 0 6px rgba(240, 194, 74, 0.5);
+}
+
+.emoji_test_inline_btn_pending {
+    opacity: 1;
+    color: #7ec8ff;
+    animation: emoji-inline-pulse 1.6s ease-in-out infinite;
+}
+
+.emoji_test_inline_btn_queued {
+    color: #56c96a;
+    text-shadow: 0 0 6px rgba(86, 201, 106, 0.55);
+}
+
+.emoji_test_inline_btn_busy {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.emoji_test_inline_btn:hover {
+    opacity: 1;
+}
+
+@keyframes emoji-inline-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}

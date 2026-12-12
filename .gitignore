@@ -1,0 +1,19 @@
+# 系统与编辑器
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 备份与日志
+backups/
+*.log
+
+# 酒馆运行时数据，不入库
+data/default-user/characters/
+data/default-user/chats/
+data/default-user/settings.json
+data/default-user/secrets.json
+data/default-user/image-queue/job-*
+data/default-user/image-queue/inline-results/
+data/default-user/image-queue/_stale/
+data/default-user/image-queue/_sanitized-originals/
+data/default-user/image-queue/errors.log

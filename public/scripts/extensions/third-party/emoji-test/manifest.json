@@ -1,0 +1,14 @@
+{
+    "display_name": "立绘显示器2.0",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js?ver=2.5.6",
+    "css": "style.css?ver=2.5.6",
+    "author": "Test",
+    "version": "2.5.6",
+    "homePage": "",
+    "hooks": {
+        "activate": "init"
+    }
+}
