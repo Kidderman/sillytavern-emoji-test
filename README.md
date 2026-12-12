@@ -25,10 +25,24 @@ powershell -ExecutionPolicy Bypass -File .\一键更新.ps1 -Restart
 
 ## 以后更新
 
+**在改插件的那台机器上**（源头机）：
+
+```powershell
+# 把酒馆里的改动同步进本仓库（复制 16 个文件）
+powershell -ExecutionPolicy Bypass -File .\sync-from-tavern.ps1 -Tavern "C:\SillyTavern" -Commit
+
+# 推到 GitHub
+git push
+```
+
+**在用插件的那台机器上**（公司电脑）：
+
 ```powershell
 git pull
 powershell -ExecutionPolicy Bypass -File .\一键更新.ps1 -Restart
 ```
+
+`sync-from-tavern.ps1` 只复制白名单里的 16 个文件：插件三件套、后端路由、以及 image-queue 下的规范与工具脚本。聊天记录、`settings.json`、队列与出图结果一律不进仓库。
 
 ## 这个版本有什么
 
