@@ -116,6 +116,8 @@ let currentSrc = '';
 let sceneImageMap = new Map();
 let pendingSceneKeys = new Set();
 let pendingInlineMsgIds = new Set();
+// 删楼前聊天数组的引用快照：ST 的 MESSAGE_DELETED 只给新长度，要靠旧引用找出被删楼层并算楼号平移
+let chatMessageSnapshot = [];
 let isMouseOverExpression = false;
 let initialized = false;
 let diceInitialized = false;
@@ -976,6 +978,7 @@ function updateGalleryActive() {
 
 // 读取服务端队列，拿到"本聊天里还排着队、没出图"的幕场
 async function refreshQueueState() {
+    captureChatSnapshot();
     const target = getChatTarget();
     const folder = target ? target.fullName : '';
 
@@ -1687,6 +1690,172 @@ function inlineKey(folder, mesid, swipeId) {
     return `${folder}|${Number(mesid)}|${Number(swipeId) || 0}`;
 }
 
+function captureChatSnapshot() {
+    const chat = getContext()?.chat;
+    chatMessageSnapshot = Array.isArray(chat) ? chat.slice() : [];
+}
+
+// oldChat / newChat 的引用对齐：返回 oldIndex -> newIndex（被删楼层为 null）；对不上返回 null
+function buildMessageIdMap(oldChat, newChat) {
+    if (!Array.isArray(oldChat) || !Array.isArray(newChat) || newChat.length >= oldChat.length) {
+        return null;
+    }
+
+    const oldIndexByMessage = new Map();
+    oldChat.forEach((message, index) => {
+        if (message && typeof message === 'object') {
+            oldIndexByMessage.set(message, index);
+        }
+    });
+
+    const map = new Array(oldChat.length).fill(null);
+    for (let newIndex = 0; newIndex < newChat.length; newIndex++) {
+        const oldIndex = oldIndexByMessage.get(newChat[newIndex]);
+        if (oldIndex === undefined || map[oldIndex] !== null) {
+            return null;
+        }
+        map[oldIndex] = newIndex;
+    }
+    return map;
+}
+
+// 已生成的正文插图跟着楼层改到新楼号；被删楼层的登记移除，但图片文件与 meta 里的文件名不动
+function remapInlineEntriesAfterDelete(folder, messageIdMap) {
+    const map = settings.inlineIllustrations;
+    if (!map || typeof map !== 'object') {
+        return false;
+    }
+
+    const prefix = `${folder}|`;
+    const next = {};
+    let changed = false;
+
+    for (const [key, entry] of Object.entries(map)) {
+        if (!key.startsWith(prefix)) {
+            next[key] = entry;
+            continue;
+        }
+
+        const rest = key.slice(prefix.length);
+        const sep = rest.indexOf('|');
+        const oldMesid = sep >= 0 ? Number(rest.slice(0, sep)) : NaN;
+        const swipePart = sep >= 0 ? rest.slice(sep + 1) : '0';
+        const mapped = Number.isInteger(oldMesid) && oldMesid >= 0 && oldMesid < messageIdMap.length
+            ? messageIdMap[oldMesid]
+            : null;
+
+        if (mapped === null || mapped === undefined) {
+            changed = true;
+            continue;
+        }
+
+        const newKey = inlineKey(folder, mapped, swipePart);
+        next[newKey] = entry;
+        if (newKey !== key) {
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        settings.inlineIllustrations = next;
+    }
+    return changed;
+}
+
+// 入队去重键里也带楼号，同样跟着平移/清掉
+function remapDedupeListsAfterDelete(folder, messageIdMap) {
+    const prefix = `${folder}|`;
+
+    const remapKey = (key) => {
+        if (typeof key !== 'string' || !key.startsWith(prefix)) {
+            return key;
+        }
+        const parts = key.split('|');
+        const oldMesid = Number(parts[1]);
+        if (!Number.isInteger(oldMesid) || oldMesid < 0 || oldMesid >= messageIdMap.length) {
+            return key;
+        }
+        const mapped = messageIdMap[oldMesid];
+        if (mapped === null || mapped === undefined) {
+            return null;
+        }
+        parts[1] = String(mapped);
+        return parts.join('|');
+    };
+
+    const remapList = (list) => {
+        if (!Array.isArray(list)) {
+            return { list, changed: false };
+        }
+        let changed = false;
+        const next = [];
+        for (const key of list) {
+            const mapped = remapKey(key);
+            if (mapped === null) {
+                changed = true;
+                continue;
+            }
+            if (mapped !== key) {
+                changed = true;
+            }
+            next.push(mapped);
+        }
+        return { list: next, changed };
+    };
+
+    const enqueued = remapList(settings.enqueuedKeys);
+    const inline = remapList(settings.enqueuedInlineKeys);
+    let changed = false;
+
+    if (enqueued.changed) {
+        settings.enqueuedKeys = enqueued.list;
+        changed = true;
+    }
+    if (inline.changed) {
+        settings.enqueuedInlineKeys = inline.list;
+        changed = true;
+    }
+    return changed;
+}
+
+async function handleMessagesDeleted() {
+    const context = getContext();
+    const newChat = Array.isArray(context?.chat) ? context.chat : [];
+    const oldChat = chatMessageSnapshot;
+    chatMessageSnapshot = newChat.slice();
+    const target = getChatTarget();
+    const folder = target ? target.fullName : '';
+
+    if (folder && oldChat.length > newChat.length) {
+        const messageIdMap = buildMessageIdMap(oldChat, newChat);
+        if (messageIdMap) {
+            const inlineChanged = remapInlineEntriesAfterDelete(folder, messageIdMap);
+            const dedupeChanged = remapDedupeListsAfterDelete(folder, messageIdMap);
+            if (inlineChanged || dedupeChanged) {
+                saveSettingsDebounced();
+            }
+
+            try {
+                const response = await fetch('/api/emoji-test/message-deleted', {
+                    method: 'POST',
+                    headers: getRequestHeaders(),
+                    body: JSON.stringify({ folder, messageIdMap }),
+                });
+                if (!response.ok) {
+                    console.warn(`EmojiTest: 楼层删除同步接口失败 HTTP ${response.status}（服务端未重启时该接口不存在）`);
+                }
+            } catch (error) {
+                console.warn('EmojiTest: 楼层删除同步请求失败', error);
+            }
+
+            await refreshQueueState();
+        }
+    }
+
+    scheduleSceneDecorate();
+    scheduleInlineRender(80);
+}
+
 function scheduleInlineRender(delay = 150) {
     if (inlineRenderTimer) {
         clearTimeout(inlineRenderTimer);
@@ -1728,9 +1897,30 @@ async function refreshInlineResults({ render = true } = {}) {
         }
 
         let changed = false;
+        const chatLength = Array.isArray(getContext().chat) ? getContext().chat.length : 0;
+
+        // 清掉已不存在楼层的插图登记（已生成的图片文件保留，只是不再显示/不串到新楼）
+        if (chatLength > 0) {
+            const prefix = `${folder}|`;
+            for (const key of Object.keys(settings.inlineIllustrations)) {
+                if (!key.startsWith(prefix)) {
+                    continue;
+                }
+                const parts = key.slice(prefix.length).split('|');
+                const mesid = Number(parts[0]);
+                if (!Number.isInteger(mesid) || mesid < 0 || mesid >= chatLength) {
+                    delete settings.inlineIllustrations[key];
+                    changed = true;
+                }
+            }
+        }
 
         for (const item of results) {
             if (!item || !item.fileName || item.missing) {
+                continue;
+            }
+            const itemMesid = Number(item.messageId);
+            if (!Number.isInteger(itemMesid) || itemMesid < 0 || (chatLength > 0 && itemMesid >= chatLength)) {
                 continue;
             }
             const key = inlineKey(folder, item.messageId, item.swipeId);
@@ -3488,6 +3678,7 @@ function registerEventListeners() {
     });
 
     eventSource.on(event_types.MESSAGE_RECEIVED, (mesid) => {
+        captureChatSnapshot();
         scheduleSceneDecorate();
         setTimeout(() => enqueueSceneJob(mesid), 300);
         // 正文也送一份进插图队列，晚一点发，避开剧照那条链
@@ -3495,9 +3686,26 @@ function registerEventListeners() {
     });
 
     eventSource.on(event_types.CHARACTER_MESSAGE_RENDERED, () => {
+        captureChatSnapshot();
         scheduleSceneDecorate();
         scheduleInlineRender(200);
     });
+
+    // 用户楼层、编辑、滑动切换都会改变 chat 数组/对象，及时刷新删楼对齐用的快照
+    for (const type of [
+        event_types.MESSAGE_SENT,
+        event_types.USER_MESSAGE_RENDERED,
+        event_types.MESSAGE_EDITED,
+        event_types.MESSAGE_UPDATED,
+        event_types.MESSAGE_SWIPED,
+        event_types.MESSAGE_SWIPE_DELETED,
+        event_types.GENERATION_ENDED,
+        event_types.MORE_MESSAGES_LOADED,
+    ]) {
+        if (type) {
+            eventSource.on(type, () => captureChatSnapshot());
+        }
+    }
 
     // 切滑动分支、重新渲染、编辑消息后，插图要跟着重贴
     eventSource.on(event_types.MESSAGE_SWIPED, () => {
@@ -3506,6 +3714,11 @@ function registerEventListeners() {
 
     eventSource.on(event_types.MESSAGE_UPDATED, () => {
         scheduleInlineRender(200);
+    });
+
+    // 楼层被删：已生成的图片保留；被删楼层的待生成队列任务取消；幸存楼层的楼号与插图登记跟着平移
+    eventSource.on(event_types.MESSAGE_DELETED, () => {
+        handleMessagesDeleted();
     });
 
     $(document).on('click', '.mes_inline_illu_frame img', function (event) {

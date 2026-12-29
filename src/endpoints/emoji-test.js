@@ -384,6 +384,9 @@ router.post('/enqueue', async (req, res) => {
         const queueDir = path.join(path.dirname(userDirs.characters), 'image-queue');
         await fs.mkdir(queueDir, { recursive: true });
 
+        // 队列里只保留当前（新）对话的任务，其他对话的旧任务直接清掉
+        const purgedOtherChats = await purgeOtherChatJobs(queueDir, folder);
+
         // 去重：同一聊天文件夹里，同一幕同一场已经在排队，就不再重复入队
         const sameScene = act !== null && act !== undefined && scene !== null && scene !== undefined;
         if (sameScene) {
@@ -400,7 +403,7 @@ router.post('/enqueue', async (req, res) => {
                             && queued.folder === folder
                             && Number(queued.act) === Number(act)
                             && Number(queued.scene) === Number(scene)) {
-                            return res.json({ success: true, deduped: true, id: queued.id || entry.name });
+                            return res.json({ success: true, deduped: true, id: queued.id || entry.name, purgedOtherChats: purgedOtherChats.removed });
                         }
                     } catch {
                         // 单个任务文件损坏不影响入队
@@ -435,10 +438,141 @@ router.post('/enqueue', async (req, res) => {
 
         await fs.writeFile(path.join(queueDir, `${id}.json`), JSON.stringify(job, null, 2), 'utf-8');
 
-        return res.json({ success: true, id });
+        return res.json({ success: true, id, purgedOtherChats: purgedOtherChats.removed });
     } catch (error) {
         console.error('EmojiTest API: 写入任务失败:', error);
         return res.status(500).json({ success: false, message: '写入任务失败' });
+    }
+});
+
+// 楼层被删除：取消被删楼层的待生成任务（含 .processing），把幸存楼层的 messageId 与正文插图元信息改到新楼号；已生成的图片文件一律不动
+router.post('/message-deleted', async (req, res) => {
+    try {
+        const { folder, messageIdMap } = req.body || {};
+
+        if (!folder || !Array.isArray(messageIdMap)) {
+            return res.status(400).json({ success: false, message: '缺少必要参数' });
+        }
+        if (String(folder).includes('..')) {
+            return res.status(400).json({ success: false, message: '路径不合法' });
+        }
+
+        const queueDir = resolveQueueDir(req);
+        const mapNewId = (oldId) => {
+            if (!Number.isInteger(oldId) || oldId < 0 || oldId >= messageIdMap.length) {
+                return undefined;
+            }
+            const raw = messageIdMap[oldId];
+            if (raw === null || raw === undefined) {
+                return null;
+            }
+            const id = Number(raw);
+            return Number.isInteger(id) && id >= 0 ? id : null;
+        };
+
+        let cancelledJobs = 0;
+        let remappedJobs = 0;
+
+        let entries = [];
+        try {
+            entries = await fs.readdir(queueDir, { withFileTypes: true });
+        } catch {
+            entries = [];
+        }
+
+        for (const entry of entries) {
+            if (!entry.isFile() || !/^job-.*\.(json|processing)$/i.test(entry.name)) {
+                continue;
+            }
+            const filePath = path.join(queueDir, entry.name);
+            let job;
+            try {
+                job = JSON.parse(await fs.readFile(filePath, 'utf-8'));
+            } catch {
+                continue;
+            }
+            if (!job || job.folder !== folder || job.messageId === null || job.messageId === undefined) {
+                continue;
+            }
+            const oldId = Number(job.messageId);
+            const newId = mapNewId(oldId);
+            if (newId === undefined) {
+                continue;
+            }
+            if (newId === null) {
+                try {
+                    await fs.unlink(filePath);
+                    cancelledJobs++;
+                } catch (error) {
+                    console.warn('EmojiTest API: 取消被删楼层的队列任务失败', entry.name, error?.message);
+                }
+                continue;
+            }
+            if (newId !== oldId) {
+                job.messageId = newId;
+                await fs.writeFile(filePath, JSON.stringify(job, null, 2), 'utf-8');
+                remappedJobs++;
+            }
+        }
+
+        let removedResults = 0;
+        let remappedResults = 0;
+        const resultsDir = path.join(queueDir, 'inline-results');
+        let resultEntries = [];
+        try {
+            resultEntries = await fs.readdir(resultsDir, { withFileTypes: true });
+        } catch {
+            resultEntries = [];
+        }
+
+        for (const entry of resultEntries) {
+            if (!entry.isFile() || !/\.json$/i.test(entry.name)) {
+                continue;
+            }
+            const filePath = path.join(resultsDir, entry.name);
+            let meta;
+            try {
+                meta = JSON.parse(await fs.readFile(filePath, 'utf-8'));
+            } catch {
+                continue;
+            }
+            if (!meta || meta.folder !== folder || meta.messageId === null || meta.messageId === undefined) {
+                continue;
+            }
+            const oldId = Number(meta.messageId);
+            const newId = mapNewId(oldId);
+            if (newId === undefined) {
+                continue;
+            }
+            if (newId === null) {
+                // 已生成的图片保留原样；只移除这条插图与楼层的对应登记，避免以后串到新楼层
+                try {
+                    await fs.unlink(filePath);
+                    removedResults++;
+                } catch (error) {
+                    console.warn('EmojiTest API: 移除被删楼层的插图登记失败', entry.name, error?.message);
+                }
+                continue;
+            }
+            if (newId !== oldId) {
+                meta.messageId = newId;
+                await fs.writeFile(filePath, JSON.stringify(meta, null, 2), 'utf-8');
+                remappedResults++;
+            }
+        }
+
+        console.log(`EmojiTest API: 楼层删除同步完成 (${folder}): 取消队列 ${cancelledJobs}，改号队列 ${remappedJobs}，移除插图登记 ${removedResults}，改号插图 ${remappedResults}`);
+
+        return res.json({
+            success: true,
+            cancelledJobs,
+            remappedJobs,
+            removedResults,
+            remappedResults,
+        });
+    } catch (error) {
+        console.error('EmojiTest API: 楼层删除同步失败:', error);
+        return res.status(500).json({ success: false, message: '楼层删除同步失败' });
     }
 });
 
@@ -452,6 +586,9 @@ router.get('/queue', async (req, res) => {
         };
 
         const queueDir = path.join(path.dirname(userDirs.characters), 'image-queue');
+
+        // 每次查队列顺便检查：若混了两个对话的任务，按最新任务保留新对话，删掉旧对话的
+        await purgeOtherChatJobs(queueDir);
 
         let entries = [];
         try {
@@ -649,6 +786,62 @@ function resolveQueueDir(req) {
     return path.join(path.dirname(resolveUserDirs(req).characters), 'image-queue');
 }
 
+// 队列里只保留一个对话的任务：传 keepFolder 就保留该对话，否则按最新一条任务的 createdAt 保留最新对话；其余对话的 job（含 .processing）一律删除
+async function purgeOtherChatJobs(queueDir, keepFolder = null) {
+    let entries = [];
+    try {
+        entries = await fs.readdir(queueDir, { withFileTypes: true });
+    } catch {
+        return { removed: 0, keptFolder: keepFolder || '' };
+    }
+
+    const jobs = [];
+    for (const entry of entries) {
+        if (!entry.isFile() || !/^job-.*\.(json|processing)$/i.test(entry.name)) {
+            continue;
+        }
+        const filePath = path.join(queueDir, entry.name);
+        try {
+            const job = JSON.parse(await fs.readFile(filePath, 'utf-8'));
+            if (job && job.folder) {
+                jobs.push({ entry, filePath, job });
+            }
+        } catch {
+            continue;
+        }
+    }
+
+    let targetFolder = keepFolder;
+    if (!targetFolder) {
+        let newestTime = -Infinity;
+        for (const item of jobs) {
+            const createdTime = Date.parse(item.job.createdAt || '') || 0;
+            if (createdTime > newestTime) {
+                newestTime = createdTime;
+                targetFolder = item.job.folder;
+            }
+        }
+    }
+    if (!targetFolder) {
+        return { removed: 0, keptFolder: '' };
+    }
+
+    let removed = 0;
+    for (const item of jobs) {
+        if (item.job.folder === targetFolder) {
+            continue;
+        }
+        try {
+            await fs.unlink(item.filePath);
+            removed++;
+            console.log(`EmojiTest API: 已清理旧对话队列任务 ${item.entry.name} (${item.job.folder})，仅保留 ${targetFolder}`);
+        } catch (error) {
+            console.warn('EmojiTest API: 清理旧对话队列任务失败', item.entry.name, error?.message);
+        }
+    }
+    return { removed, keptFolder: targetFolder };
+}
+
 // 写入一条「正文插图」任务：整段正文 + 幕场 + 画幅，交给配图链处理
 router.post('/enqueue-inline', async (req, res) => {
     try {
@@ -668,6 +861,9 @@ router.post('/enqueue-inline', async (req, res) => {
         const queueDir = resolveQueueDir(req);
         await fs.mkdir(queueDir, { recursive: true });
 
+        // 队列里只保留当前（新）对话的任务，其他对话的旧任务直接清掉
+        const purgedOtherChats = await purgeOtherChatJobs(queueDir, folder);
+
         const msgId = messageId === null || messageId === undefined ? null : Number(messageId);
         const swp = Number(swipeId) || 0;
 
@@ -685,7 +881,7 @@ router.post('/enqueue-inline', async (req, res) => {
                         && queued.folder === folder
                         && Number(queued.messageId) === Number(msgId)
                         && Number(queued.swipeId || 0) === swp) {
-                        return res.json({ success: true, deduped: true, id: queued.id || entry.name });
+                        return res.json({ success: true, deduped: true, id: queued.id || entry.name, purgedOtherChats: purgedOtherChats.removed });
                     }
                 } catch {
                     // 单个任务文件损坏不影响入队
@@ -711,7 +907,7 @@ router.post('/enqueue-inline', async (req, res) => {
                             && Number(done.messageId) === msgId
                             && Number(done.swipeId || 0) === swp
                             && done.fileName) {
-                            return res.json({ success: true, deduped: true, id: done.id || entry.name });
+                            return res.json({ success: true, deduped: true, id: done.id || entry.name, purgedOtherChats: purgedOtherChats.removed });
                         }
                     } catch {
                         // 忽略损坏的结果文件
@@ -754,7 +950,7 @@ router.post('/enqueue-inline', async (req, res) => {
 
         await fs.writeFile(path.join(queueDir, `${id}.json`), JSON.stringify(job, null, 2), 'utf-8');
 
-        return res.json({ success: true, id });
+        return res.json({ success: true, id, purgedOtherChats: purgedOtherChats.removed });
     } catch (error) {
         console.error('EmojiTest API: 写入插图任务失败:', error);
         return res.status(500).json({ success: false, message: '写入插图任务失败' });
