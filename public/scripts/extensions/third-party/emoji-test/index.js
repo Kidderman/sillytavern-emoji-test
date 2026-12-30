@@ -1068,9 +1068,13 @@ function updateSceneButtonState() {
         if (pending) {
             parts.push('已在排队生成');
         }
-        $(this).attr('title', parts.length
-            ? `${parts.join('｜')}｜左键显示/切换，右键生成`
-            : '本场暂无剧照｜右键生成');
+        if (images.length) {
+            $(this).attr('title', `${parts.join('｜')}｜左键显示/切换，右键生成`);
+        } else if (pending) {
+            $(this).attr('title', `${parts.join('｜')}｜左键显示上方最近有剧照的楼层，右键生成`);
+        } else {
+            $(this).attr('title', '本场暂无剧照｜左键显示上方最近有剧照的楼层｜右键生成');
+        }
     });
 
     // 正文插图按钮：这一楼有没有图、有没有在排队
@@ -1103,6 +1107,28 @@ function updateSceneButtonState() {
         }
         $(this).attr('title', `${parts.join('｜')}｜左键生成/预览，右键重画`);
     });
+}
+
+// 本场没有剧照时，往上（楼层号更小）找最近一个本场有剧照的楼层，返回它的剧照数组
+function findNearestEarlierSceneImages(mesid) {
+    const chat = getContext().chat || [];
+
+    for (let i = Number(mesid) - 1; i >= 0; i--) {
+        const message = chat[i];
+        if (!message || message.is_user) {
+            continue;
+        }
+        const scene = parseSceneFromMessage(message.mes);
+        if (!scene) {
+            continue;
+        }
+        const images = sceneImageMap.get(scene.key) || [];
+        if (images.length) {
+            return { mesid: i, images };
+        }
+    }
+
+    return null;
 }
 
 // 右键相机按钮：强制把这一场重新丢进生成队列（不受自动入队开关与去重限制）
@@ -2582,7 +2608,7 @@ function loadSettingsPanel() {
                         </button>
                     </div>
                     <div class="emoji_test_check_row">
-                        <label class="checkbox_label" for="emoji_test_auto_enqueue" title="AI 回复落地后自动抠出 InfoBlock 写入生成队列；队列由配图链定时任务消费，图片按「角色名_第X幕_第Y场_序号」存到本聊天文件夹。每个 AI 楼层右上角都有相机按钮：左键显示/轮换本场剧照，本场无图时左键无反应，右键强制生成该场">
+                        <label class="checkbox_label" for="emoji_test_auto_enqueue" title="AI 回复落地后自动抠出 InfoBlock 写入生成队列；队列由配图链定时任务消费，图片按「角色名_第X幕_第Y场_序号」存到本聊天文件夹。每个 AI 楼层右上角都有相机按钮：左键显示/轮换本场剧照，本场无图时左键显示上方最近有剧照的楼层，右键强制生成该场">
                             <input id="emoji_test_auto_enqueue" type="checkbox" />
                             <span>AI 回复后自动入队</span>
                         </label>
@@ -3732,15 +3758,26 @@ function registerEventListeners() {
         }
     });
 
-    // 消息头的相机按钮：左键显示本场最新一张 / 再点轮换；本场没图时左键无反应，右键生图
+    // 消息头的相机按钮：左键显示本场最新一张 / 再点轮换；本场没图时显示上方最近一个有剧照楼层的图，右键生图
     $(document).on('click', '.emoji_test_scene_btn', function (event) {
         event.preventDefault();
         event.stopPropagation();
 
-        const key = $(this).attr('data-scene-key');
-        const images = sceneImageMap.get(key) || [];
+        const button = $(this);
+        const key = button.attr('data-scene-key');
+        let images = key ? (sceneImageMap.get(key) || []) : [];
+
+        // 本场没有剧照：往上就近借最近一个有剧照的楼层（第10层没图 → 依次找第9、8、7…层）
         if (!images.length) {
-            return;
+            const mesid = Number(button.attr('data-mesid'));
+            if (!Number.isFinite(mesid)) {
+                return;
+            }
+            const nearby = findNearestEarlierSceneImages(mesid);
+            if (!nearby) {
+                return;
+            }
+            images = nearby.images;
         }
 
         const currentIndex = images.findIndex(image => image.src === currentSrc);
