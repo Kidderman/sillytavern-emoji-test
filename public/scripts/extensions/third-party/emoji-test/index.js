@@ -1934,7 +1934,6 @@ async function refreshInlineResults({ render = true } = {}) {
                 folder: item.folder || folder,
                 anchor: item.anchor || '',
                 placement: item.placement ?? null,
-                caption: item.caption || '',
                 aspect: item.aspect || '16:9',
                 at: Date.now(),
             };
@@ -2021,7 +2020,6 @@ function buildInlineFigure(entry, src, key) {
             <div class="mes_inline_illu_frame" style="--illu-ratio: ${escapeHtml(ratio)};">
                 <img alt="" loading="lazy">
             </div>
-            <figcaption></figcaption>
             <button class="mes_inline_illu_close" type="button" title="移除这张插图">
                 <i class="fa-solid fa-xmark"></i>
             </button>
@@ -2032,10 +2030,6 @@ function buildInlineFigure(entry, src, key) {
         .attr('src', src)
         .on('load', () => $figure.addClass('loaded'))
         .on('error', () => $figure.addClass('broken'));
-
-    if (entry.caption) {
-        $figure.find('figcaption').text(entry.caption);
-    }
 
     return $figure;
 }

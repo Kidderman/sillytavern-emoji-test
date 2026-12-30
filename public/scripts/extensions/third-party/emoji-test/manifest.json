@@ -3,10 +3,10 @@
     "loading_order": 100,
     "requires": [],
     "optional": [],
-    "js": "index.js?ver=2.5.8",
-    "css": "style.css?ver=2.5.8",
+    "js": "index.js?ver=2.5.10",
+    "css": "style.css?ver=2.5.10",
     "author": "Test",
-    "version": "2.5.8",
+    "version": "2.5.10",
     "homePage": "",
     "hooks": {
         "activate": "init"
